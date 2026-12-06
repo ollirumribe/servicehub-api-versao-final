@@ -1,0 +1,38 @@
+# Sobe API + PostgreSQL com: docker compose up -d --build
+# Funciona sem .env (usa os valores padrão abaixo). Para trocar algum valor,
+# copie .env.example para .env e edite.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: servicehub_db
+      POSTGRES_USER: ${DB_USER:-servicehub}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-servicehub}
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-servicehub} -d servicehub_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8090:8090"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/servicehub_db
+      DB_USER: ${DB_USER:-servicehub}
+      DB_PASSWORD: ${DB_PASSWORD:-servicehub}
+      JWT_SECRET: ${JWT_SECRET:-servicehub-chave-de-desenvolvimento-com-mais-de-32-caracteres}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@servicehub.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+
+volumes:
+  db-data:
